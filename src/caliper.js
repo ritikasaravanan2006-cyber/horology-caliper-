@@ -26,6 +26,7 @@ export class VernierCaliper {
     // Movable vernier node (right jaw) opening in pixels
     this.opening = 110;
     this.targetOpening = 110;
+    this.jawAdjustSpeed = 140;
 
     this.draggingNode = null; // "fixed" | "sliding" | null
     this.dragOffsetX = 0;
@@ -94,15 +95,47 @@ export class VernierCaliper {
       if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
         e.preventDefault();
         this.keys.add(e.key);
+      } else if (["q", "Q", "e", "E", "a", "A", "d", "D", "[", "]", "-", "=", "+"].includes(e.key)) {
+        this.keys.add(e.key.toLowerCase());
+      }
+      if (e.key === "Shift") {
+        this.keys.add("Shift");
       }
     });
 
     window.addEventListener("keyup", (e) => {
       this.keys.delete(e.key);
+      this.keys.delete(e.key.toLowerCase());
     });
+
+    canvas.addEventListener(
+      "wheel",
+      (e) => {
+        e.preventDefault();
+        const delta = Math.sign(e.deltaY) * -6;
+        this.targetOpening = Math.min(this.maxOpening, Math.max(this.minOpening, this.targetOpening + delta));
+      },
+      { passive: false }
+    );
   }
 
   update(dt) {
+    // Smooth jaw adjustment controls (Q/A/[/- to close, E/D/]/+ to open)
+    let jawDir = 0;
+    if (this.keys.has("q") || this.keys.has("a") || this.keys.has("[") || this.keys.has("-")) {
+      jawDir -= 1;
+    }
+    if (this.keys.has("e") || this.keys.has("d") || this.keys.has("]") || this.keys.has("=") || this.keys.has("+")) {
+      jawDir += 1;
+    }
+    if (jawDir !== 0) {
+      const speedMultiplier = this.keys.has("Shift") ? 1.8 : 1;
+      this.targetOpening = Math.min(
+        this.maxOpening,
+        Math.max(this.minOpening, this.targetOpening + jawDir * this.jawAdjustSpeed * speedMultiplier * dt)
+      );
+    }
+
     // Arrow key movement with dial boundaries
     let dx = 0;
     let dy = 0;
