@@ -52,6 +52,27 @@ export class MainspringHazardSystem {
     );
   }
 
+  checkCaliperCollision(caliper) {
+    const minX = caliper.fixedX - 22;
+    const maxX = caliper.slidingX + 22;
+    const minY = caliper.centerY - 42;
+    const maxY = caliper.centerY + 74;
+
+    for (const coil of this.coils) {
+      if (coil.hitCooldown > 0) continue;
+
+      const closestX = Math.max(minX, Math.min(coil.x, maxX));
+      const closestY = Math.max(minY, Math.min(coil.y, maxY));
+      const dist = Math.hypot(coil.x - closestX, coil.y - closestY);
+
+      if (dist <= coil.radius) {
+        coil.hitCooldown = 1.2;
+        return coil;
+      }
+    }
+    return null;
+  }
+
   draw(ctx) {
     for (const coil of this.coils) {
       ctx.save();

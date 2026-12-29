@@ -70,6 +70,18 @@ export class ScoringSystem {
     };
   }
 
+  recordHazardHit(penalty = 50) {
+    this.score = Math.max(0, this.score - penalty);
+    this.streak = 0;
+
+    this.feedback = {
+      text: `MAINSPRING HIT! -${penalty}`,
+      subtext: "Avoid slipping coils!",
+      color: "#f08a8a",
+      timer: 1.5,
+    };
+  }
+
   update(dt) {
     if (this.feedback.timer > 0) {
       this.feedback.timer = Math.max(0, this.feedback.timer - dt);

@@ -28,6 +28,9 @@ const engine = new GameEngine(canvas, {
     scoring.update(dt);
     mirrorSystem.update(dt);
     hazardSystem.update(dt, scoring.level);
+    if (scoring.level >= 2 && hazardSystem.checkCaliperCollision(caliper)) {
+      scoring.recordHazardHit(50);
+    }
     state.score = scoring.score;
     state.level = scoring.level;
 
