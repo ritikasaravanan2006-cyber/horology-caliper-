@@ -1,17 +1,20 @@
 import { GameEngine, GAME_STATES } from "./engine.js";
 import { drawPocketwatchEnvironment } from "./environment.js";
+import { VernierCaliper } from "./caliper.js";
 
 const canvas = document.getElementById("gameCanvas");
+const caliper = new VernierCaliper(canvas.width / 2, canvas.height / 2 + 12);
+caliper.attachInput(canvas);
 
 const engine = new GameEngine(canvas, {
   update(dt, state) {
-    // Future gameplay update logic will run here when state.status === GAME_STATES.PLAYING
-    void dt;
+    caliper.update(dt);
     void state;
   },
   render(ctx, state) {
     const { width, height } = canvas;
     drawPocketwatchEnvironment(ctx, width, height, state.elapsed);
+    caliper.draw(ctx);
 
     if (state.status === GAME_STATES.PAUSED) {
       ctx.save();

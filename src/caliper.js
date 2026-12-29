@@ -1,0 +1,209 @@
+export class VernierCaliper {
+  /**
+   * @param {number} centerX
+   * @param {number} centerY
+   */
+  constructor(centerX, centerY) {
+    this.centerX = centerX;
+    this.centerY = centerY;
+
+    this.beamLength = 340;
+    this.beamHeight = 20;
+    this.minOpening = 20;
+    this.maxOpening = 240;
+
+    // Fixed node (left jaw) X position
+    this.fixedX = centerX - this.beamLength * 0.42;
+    // Movable vernier node (right jaw) opening in pixels
+    this.opening = 110;
+    this.targetOpening = 110;
+
+    this.draggingNode = null; // "fixed" | "sliding" | null
+    this.dragOffsetX = 0;
+  }
+
+  get slidingX() {
+    return this.fixedX + this.opening;
+  }
+
+  get measurementMm() {
+    // 2 px = 1 mm
+    return (this.opening / 2).toFixed(1);
+  }
+
+  _canvasPoint(canvas, clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return {
+      x: (clientX - rect.left) * scaleX,
+      y: (clientY - rect.top) * scaleY,
+    };
+  }
+
+  attachInput(canvas) {
+    canvas.addEventListener("pointerdown", (e) => {
+      const pt = this._canvasPoint(canvas, e.clientX, e.clientY);
+      const nearY = Math.abs(pt.y - this.centerY) < 95;
+      if (!nearY) return;
+
+      const distFixed = Math.abs(pt.x - this.fixedX);
+      const distSliding = Math.abs(pt.x - this.slidingX);
+
+      if (distSliding <= 28) {
+        this.draggingNode = "sliding";
+        this.dragOffsetX = pt.x - this.slidingX;
+        canvas.setPointerCapture(e.pointerId);
+      } else if (distFixed <= 28) {
+        this.draggingNode = "fixed";
+        this.dragOffsetX = pt.x - this.fixedX;
+        canvas.setPointerCapture(e.pointerId);
+      }
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!this.draggingNode) return;
+      const pt = this._canvasPoint(canvas, e.clientX, e.clientY);
+
+      if (this.draggingNode === "sliding") {
+        const nextOpening = pt.x - this.dragOffsetX - this.fixedX;
+        this.targetOpening = Math.min(this.maxOpening, Math.max(this.minOpening, nextOpening));
+      } else if (this.draggingNode === "fixed") {
+        const minX = this.centerX - this.beamLength * 0.48;
+        const maxX = this.centerX + this.beamLength * 0.15;
+        this.fixedX = Math.min(maxX, Math.max(minX, pt.x - this.dragOffsetX));
+      }
+    });
+
+    const stopDrag = () => {
+      this.draggingNode = null;
+    };
+    canvas.addEventListener("pointerup", stopDrag);
+    canvas.addEventListener("pointercancel", stopDrag);
+
+    window.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 10 : 3;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+        this.targetOpening = Math.min(this.maxOpening, this.targetOpening + step);
+      } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+        this.targetOpening = Math.max(this.minOpening, this.targetOpening - step);
+      }
+    });
+  }
+
+  update(dt) {
+    // Smooth interpolation toward targetOpening
+    const lerpFactor = 1 - Math.exp(-18 * dt);
+    this.opening += (this.targetOpening - this.opening) * lerpFactor;
+  }
+
+  draw(ctx) {
+    const y = this.centerY;
+    const beamX = this.fixedX - 18;
+    const beamY = y - this.beamHeight / 2;
+
+    ctx.save();
+
+    // Main graduated scale beam
+    const beamGrad = ctx.createLinearGradient(0, beamY, 0, beamY + this.beamHeight);
+    beamGrad.addColorStop(0, "#d8dee8");
+    beamGrad.addColorStop(0.5, "#9aa3b2");
+    beamGrad.addColorStop(1, "#5c6473");
+
+    ctx.fillStyle = beamGrad;
+    ctx.fillRect(beamX, beamY, this.beamLength, this.beamHeight);
+    ctx.strokeStyle = "#22262e";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(beamX, beamY, this.beamLength, this.beamHeight);
+
+    // Millimeter tick marks along the beam
+    ctx.strokeStyle = "#1b1f26";
+    ctx.lineWidth = 1;
+    const tickStart = this.fixedX;
+    const tickEnd = beamX + this.beamLength - 12;
+    for (let tx = tickStart; tx <= tickEnd; tx += 6) {
+      const index = Math.round((tx - tickStart) / 6);
+      const isMajor = index % 5 === 0;
+      ctx.beginPath();
+      ctx.moveTo(tx, beamY + this.beamHeight);
+      ctx.lineTo(tx, beamY + this.beamHeight - (isMajor ? 9 : 5));
+      ctx.stroke();
+    }
+
+    // Fixed Jaw (Left Node)
+    this._drawJaw(ctx, this.fixedX, y, "left");
+
+    // Sliding Vernier Jaw (Right Node)
+    this._drawJaw(ctx, this.slidingX, y, "right");
+
+    // Measurement gap indicator & readout
+    const midX = (this.fixedX + this.slidingX) / 2;
+    const gapY = y + 48;
+    ctx.strokeStyle = "rgba(243, 215, 148, 0.75)";
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(this.fixedX, gapY);
+    ctx.lineTo(this.slidingX, gapY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = "#f3d794";
+    ctx.font = "bold 13px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`${this.measurementMm} mm`, midX, gapY + 18);
+
+    ctx.restore();
+  }
+
+  _drawJaw(ctx, x, y, side) {
+    const dir = side === "left" ? -1 : 1;
+    const bodyWidth = 22;
+    const jawLength = 74;
+
+    const brassGrad = ctx.createLinearGradient(x - 14, y - 40, x + 14, y + 60);
+    brassGrad.addColorStop(0, "#f5da9c");
+    brassGrad.addColorStop(0.5, "#c29248");
+    brassGrad.addColorStop(1, "#66461a");
+
+    ctx.save();
+    ctx.fillStyle = brassGrad;
+    ctx.strokeStyle = "#2b1c08";
+    ctx.lineWidth = 1.5;
+
+    // Lower external measurement jaw (sharp inner edge at x)
+    ctx.beginPath();
+    ctx.moveTo(x, y + this.beamHeight / 2);
+    ctx.lineTo(x, y + jawLength);
+    ctx.lineTo(x + dir * 10, y + jawLength - 18);
+    ctx.lineTo(x + dir * bodyWidth, y + this.beamHeight / 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Upper internal measurement jaw
+    ctx.beginPath();
+    ctx.moveTo(x, y - this.beamHeight / 2);
+    ctx.lineTo(x, y - 42);
+    ctx.lineTo(x + dir * 12, y - 28);
+    ctx.lineTo(x + dir * bodyWidth, y - this.beamHeight / 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Carriage collar around the beam
+    const collarX = side === "left" ? x - bodyWidth : x;
+    ctx.fillRect(collarX, y - this.beamHeight / 2 - 4, bodyWidth, this.beamHeight + 8);
+    ctx.strokeRect(collarX, y - this.beamHeight / 2 - 4, bodyWidth, this.beamHeight + 8);
+
+    // Node handle / thumbscrew
+    const nodeX = side === "left" ? x - bodyWidth / 2 : x + bodyWidth / 2;
+    ctx.beginPath();
+    ctx.arc(nodeX, y, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#f7e2ad";
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+  }
+}
