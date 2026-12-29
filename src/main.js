@@ -1,26 +1,29 @@
 import { GameEngine, GAME_STATES } from "./engine.js";
 import { drawPocketwatchEnvironment } from "./environment.js";
 import { VernierCaliper } from "./caliper.js";
-import {
-  computeMeasurement,
-  drawMeasurementHUD,
-  generateTargetWidth,
-} from "./measurement.js";
+import { computeMeasurement, drawMeasurementHUD } from "./measurement.js";
+import { PartsManager } from "./parts.js";
 
 const canvas = document.getElementById("gameCanvas");
 const caliper = new VernierCaliper(canvas.width / 2, canvas.height / 2 + 12);
 caliper.attachInput(canvas);
 
-let targetWidthPx = generateTargetWidth(caliper.minOpening, caliper.maxOpening);
+const partsManager = new PartsManager(canvas.width, canvas.height);
+partsManager.spawnPart(caliper.minOpening, caliper.maxOpening);
 
 const engine = new GameEngine(canvas, {
   update(dt, state) {
     caliper.update(dt);
-    state.measurement = computeMeasurement(caliper.opening, targetWidthPx);
+    partsManager.update(dt, state.elapsed);
+
+    const activePart = partsManager.getActivePart();
+    const targetPx = activePart ? activePart.widthPx : caliper.opening;
+    state.measurement = computeMeasurement(caliper.opening, targetPx);
   },
   render(ctx, state) {
     const { width, height } = canvas;
     drawPocketwatchEnvironment(ctx, width, height, state.elapsed);
+    partsManager.draw(ctx);
     caliper.draw(ctx);
 
     if (state.measurement) {
