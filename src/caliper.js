@@ -14,6 +14,15 @@ export class VernierCaliper {
 
     // Fixed node (left jaw) X position
     this.fixedX = centerX - this.beamLength * 0.42;
+    this.moveSpeed = 220;
+    this.bounds = {
+      minX: centerX - 185,
+      maxX: centerX + 185,
+      minY: centerY - 140,
+      maxY: centerY + 140,
+    };
+    this.keys = new Set();
+
     // Movable vernier node (right jaw) opening in pixels
     this.opening = 110;
     this.targetOpening = 110;
@@ -82,16 +91,37 @@ export class VernierCaliper {
     canvas.addEventListener("pointercancel", stopDrag);
 
     window.addEventListener("keydown", (e) => {
-      const step = e.shiftKey ? 10 : 3;
-      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
-        this.targetOpening = Math.min(this.maxOpening, this.targetOpening + step);
-      } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
-        this.targetOpening = Math.max(this.minOpening, this.targetOpening - step);
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+        e.preventDefault();
+        this.keys.add(e.key);
       }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      this.keys.delete(e.key);
     });
   }
 
   update(dt) {
+    // Arrow key movement with dial boundaries
+    let dx = 0;
+    let dy = 0;
+    if (this.keys.has("ArrowLeft")) dx -= 1;
+    if (this.keys.has("ArrowRight")) dx += 1;
+    if (this.keys.has("ArrowUp")) dy -= 1;
+    if (this.keys.has("ArrowDown")) dy += 1;
+
+    if (dx !== 0 || dy !== 0) {
+      const len = Math.hypot(dx, dy);
+      this.fixedX += (dx / len) * this.moveSpeed * dt;
+      this.centerY += (dy / len) * this.moveSpeed * dt;
+    }
+
+    // Clamp caliper position within movement boundaries
+    const maxFixedX = this.bounds.maxX - this.opening;
+    this.fixedX = Math.min(Math.max(this.fixedX, this.bounds.minX), maxFixedX);
+    this.centerY = Math.min(Math.max(this.centerY, this.bounds.minY), this.bounds.maxY);
+
     // Smooth interpolation toward targetOpening
     const lerpFactor = 1 - Math.exp(-18 * dt);
     this.opening += (this.targetOpening - this.opening) * lerpFactor;
