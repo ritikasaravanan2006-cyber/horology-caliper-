@@ -5,6 +5,7 @@ import { computeMeasurement } from "./measurement.js";
 import { drawGameHUD } from "./hud.js";
 import { StartMenu } from "./menu.js";
 import { drawVictoryScreen, drawGameOverScreen } from "./screens.js";
+import { GameEffects } from "./effects.js";
 import { PartsManager } from "./parts.js";
 import { ScoringSystem } from "./scoring.js";
 import { LEVEL_ONE_CONFIG, drawLevelOneOverlay } from "./level1.js";
@@ -23,6 +24,7 @@ const scoring = new ScoringSystem(5);
 const mirrorSystem = new MirrorSystem(canvas.width, canvas.height);
 mirrorSystem.attachInput(canvas);
 const hazardSystem = new MainspringHazardSystem(canvas.width, canvas.height);
+const effects = new GameEffects();
 
 let startMenu = null;
 
@@ -35,7 +37,11 @@ const engine = new GameEngine(canvas, {
     scoring.update(dt);
     mirrorSystem.update(dt);
     hazardSystem.update(dt, scoring.level);
+    effects.update(dt);
     if (scoring.level >= 2 && hazardSystem.checkCaliperCollision(caliper)) {
+      effects.playHazardHit();
+      effects.spawnParticles(caliper.fixedX + caliper.opening / 2, caliper.centerY, "#f08a8a", 18);
+      effects.triggerFlash("#f08a8a", 0.25);
       const gameOver = scoring.recordHazardHit(50);
       if (gameOver) {
         engine.setState(GAME_STATES.GAME_OVER);
@@ -68,6 +74,7 @@ const engine = new GameEngine(canvas, {
     caliper.draw(ctx);
 
     drawGameHUD(ctx, width, scoring, state.measurement);
+    effects.draw(ctx, width, height);
     if (scoring.level >= 2) {
       drawLevelTwoOverlay(ctx, width, height, caliper);
     } else {
@@ -121,6 +128,9 @@ window.addEventListener("keydown", (e) => {
   if (result.isWithinTolerance) {
     activePart.status = "sorted";
     scoring.recordCorrect(result.absErrorMm);
+    effects.playSortSuccess();
+    effects.spawnParticles(activePart.x, activePart.y, "#6bcf7f", 16);
+    effects.triggerFlash("#6bcf7f", 0.14);
     if (scoring.level > 2) {
       scoring.level = 2;
       engine.setState(GAME_STATES.VICTORY);
@@ -128,10 +138,14 @@ window.addEventListener("keydown", (e) => {
   } else {
     activePart.status = "rejected";
     scoring.recordIncorrect(result.absErrorMm);
+    effects.playSortFail();
+    effects.spawnParticles(activePart.x, activePart.y, "#f08a8a", 10);
   }
 });
 
 startMenu = new StartMenu(canvas.width, canvas.height, () => {
+  effects.playSwitchClick();
+  effects.triggerFlash("#f3d794", 0.18);
   engine.setState(GAME_STATES.PLAYING);
 });
 startMenu.attachInput(canvas, () => engine.state.status === GAME_STATES.TITLE);
