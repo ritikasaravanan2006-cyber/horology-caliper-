@@ -1,3 +1,5 @@
+import { drawAnimatedGears } from "./gears.js";
+
 const STARS = Array.from({ length: 140 }, (_, i) => {
   const seed = Math.sin(i * 12.9898) * 43758.5453;
   const rx = seed - Math.floor(seed);
@@ -14,81 +16,6 @@ const STARS = Array.from({ length: 140 }, (_, i) => {
     speed: 0.8 + ry * 1.8,
   };
 });
-
-/**
- * Draws a procedural toothed brass gear.
- */
-function drawGear(ctx, x, y, outerRadius, teeth, rotation, palette) {
-  const innerRadius = outerRadius * 0.78;
-  const holeRadius = outerRadius * 0.24;
-  const step = (Math.PI * 2) / teeth;
-
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rotation);
-
-  ctx.beginPath();
-  for (let i = 0; i < teeth; i++) {
-    const a0 = i * step;
-    const a1 = a0 + step * 0.22;
-    const a2 = a0 + step * 0.32;
-    const a3 = a0 + step * 0.68;
-    const a4 = a0 + step * 0.78;
-
-    const p0x = Math.cos(a0) * innerRadius;
-    const p0y = Math.sin(a0) * innerRadius;
-    if (i === 0) ctx.moveTo(p0x, p0y);
-    else ctx.lineTo(p0x, p0y);
-
-    ctx.lineTo(Math.cos(a1) * innerRadius, Math.sin(a1) * innerRadius);
-    ctx.lineTo(Math.cos(a2) * outerRadius, Math.sin(a2) * outerRadius);
-    ctx.lineTo(Math.cos(a3) * outerRadius, Math.sin(a3) * outerRadius);
-    ctx.lineTo(Math.cos(a4) * innerRadius, Math.sin(a4) * innerRadius);
-  }
-  ctx.closePath();
-
-  const grad = ctx.createRadialGradient(
-    -outerRadius * 0.25,
-    -outerRadius * 0.25,
-    outerRadius * 0.1,
-    0,
-    0,
-    outerRadius
-  );
-  grad.addColorStop(0, palette.highlight);
-  grad.addColorStop(0.55, palette.mid);
-  grad.addColorStop(1, palette.shadow);
-
-  ctx.fillStyle = grad;
-  ctx.fill();
-  ctx.lineWidth = 1.2;
-  ctx.strokeStyle = palette.edge;
-  ctx.stroke();
-
-  // Inner cutout spokes
-  const spokeCount = 5;
-  ctx.fillStyle = "rgba(12, 11, 18, 0.72)";
-  for (let s = 0; s < spokeCount; s++) {
-    const sa0 = (s * Math.PI * 2) / spokeCount + 0.14;
-    const sa1 = ((s + 1) * Math.PI * 2) / spokeCount - 0.14;
-    ctx.beginPath();
-    ctx.arc(0, 0, innerRadius * 0.72, sa0, sa1);
-    ctx.arc(0, 0, holeRadius * 1.45, sa1, sa0, true);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  // Center axle
-  ctx.beginPath();
-  ctx.arc(0, 0, holeRadius, 0, Math.PI * 2);
-  ctx.fillStyle = palette.shadow;
-  ctx.fill();
-  ctx.strokeStyle = palette.highlight;
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  ctx.restore();
-}
 
 function drawSpaceBackdrop(ctx, width, height, elapsed) {
   const bgGrad = ctx.createRadialGradient(
@@ -246,23 +173,7 @@ export function drawPocketwatchEnvironment(ctx, width, height, elapsed) {
   ctx.arc(cx, cy, bezelInnerRadius - 2, 0, Math.PI * 2);
   ctx.clip();
 
-  const brassPalette = {
-    highlight: "#f0cf85",
-    mid: "#b5853e",
-    shadow: "#593d16",
-    edge: "#36230a",
-  };
-  const copperPalette = {
-    highlight: "#e5a67e",
-    mid: "#9e5c38",
-    shadow: "#4d2815",
-    edge: "#2e160a",
-  };
-
-  drawGear(ctx, cx - 72, cy - 42, 58, 16, elapsed * 0.25, brassPalette);
-  drawGear(ctx, cx + 68, cy - 36, 46, 12, -elapsed * 0.33, copperPalette);
-  drawGear(ctx, cx + 10, cy + 68, 64, 18, elapsed * 0.22, brassPalette);
-  drawGear(ctx, cx - 82, cy + 64, 34, 10, -elapsed * 0.4, copperPalette);
+  drawAnimatedGears(ctx, cx, cy, elapsed);
 
   ctx.restore();
 
