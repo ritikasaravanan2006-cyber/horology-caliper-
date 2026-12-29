@@ -4,6 +4,7 @@ import { VernierCaliper } from "./caliper.js";
 import { computeMeasurement } from "./measurement.js";
 import { drawGameHUD } from "./hud.js";
 import { StartMenu } from "./menu.js";
+import { drawVictoryScreen } from "./screens.js";
 import { PartsManager } from "./parts.js";
 import { ScoringSystem } from "./scoring.js";
 import { LEVEL_ONE_CONFIG, drawLevelOneOverlay } from "./level1.js";
@@ -82,6 +83,8 @@ const engine = new GameEngine(canvas, {
       ctx.textAlign = "center";
       ctx.fillText("PAUSED", width / 2, height / 2);
       ctx.restore();
+    } else if (state.status === GAME_STATES.VICTORY) {
+      drawVictoryScreen(ctx, width, height, scoring);
     } else if (state.status === GAME_STATES.GAME_OVER) {
       ctx.save();
       ctx.fillStyle = "rgba(6, 7, 12, 0.78)";
@@ -135,6 +138,10 @@ window.addEventListener("keydown", (e) => {
   if (result.isWithinTolerance) {
     activePart.status = "sorted";
     scoring.recordCorrect(result.absErrorMm);
+    if (scoring.level > 2) {
+      scoring.level = 2;
+      engine.setState(GAME_STATES.VICTORY);
+    }
   } else {
     activePart.status = "rejected";
     scoring.recordIncorrect(result.absErrorMm);

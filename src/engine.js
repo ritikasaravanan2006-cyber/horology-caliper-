@@ -3,6 +3,7 @@ export const GAME_STATES = Object.freeze({
   PLAYING: "playing",
   PAUSED: "paused",
   GAME_OVER: "gameover",
+  VICTORY: "victory",
 });
 
 export class GameEngine {
