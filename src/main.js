@@ -6,6 +6,7 @@ import { PartsManager } from "./parts.js";
 import { ScoringSystem } from "./scoring.js";
 import { LEVEL_ONE_CONFIG, drawLevelOneOverlay } from "./level1.js";
 import { LEVEL_TWO_CONFIG, drawLevelTwoOverlay } from "./level2.js";
+import { MirrorSystem } from "./mirrors.js";
 
 const canvas = document.getElementById("gameCanvas");
 const caliper = new VernierCaliper(canvas.width / 2, canvas.height / 2 + 12);
@@ -15,12 +16,15 @@ const partsManager = new PartsManager(canvas.width, canvas.height);
 partsManager.spawnPart(caliper.minOpening, caliper.maxOpening);
 
 const scoring = new ScoringSystem(5);
+const mirrorSystem = new MirrorSystem(canvas.width, canvas.height);
+mirrorSystem.attachInput(canvas);
 
 const engine = new GameEngine(canvas, {
   update(dt, state) {
     caliper.update(dt);
     partsManager.update(dt, state.elapsed, scoring.level);
     scoring.update(dt);
+    mirrorSystem.update(dt);
     state.score = scoring.score;
     state.level = scoring.level;
 
@@ -36,6 +40,7 @@ const engine = new GameEngine(canvas, {
   render(ctx, state) {
     const { width, height } = canvas;
     drawPocketwatchEnvironment(ctx, width, height, state.elapsed);
+    mirrorSystem.draw(ctx);
     partsManager.draw(ctx);
     caliper.draw(ctx);
 
