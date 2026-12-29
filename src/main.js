@@ -23,13 +23,18 @@ const hazardSystem = new MainspringHazardSystem(canvas.width, canvas.height);
 
 const engine = new GameEngine(canvas, {
   update(dt, state) {
+    if (state.status === GAME_STATES.GAME_OVER) return;
+
     caliper.update(dt);
     partsManager.update(dt, state.elapsed, scoring.level);
     scoring.update(dt);
     mirrorSystem.update(dt);
     hazardSystem.update(dt, scoring.level);
     if (scoring.level >= 2 && hazardSystem.checkCaliperCollision(caliper)) {
-      scoring.recordHazardHit(50);
+      const gameOver = scoring.recordHazardHit(50);
+      if (gameOver) {
+        engine.setState(GAME_STATES.GAME_OVER);
+      }
     }
     state.score = scoring.score;
     state.level = scoring.level;
@@ -70,12 +75,45 @@ const engine = new GameEngine(canvas, {
       ctx.textAlign = "center";
       ctx.fillText("PAUSED", width / 2, height / 2);
       ctx.restore();
+    } else if (state.status === GAME_STATES.GAME_OVER) {
+      ctx.save();
+      ctx.fillStyle = "rgba(6, 7, 12, 0.78)";
+      ctx.fillRect(0, 0, width, height);
+      ctx.textAlign = "center";
+
+      ctx.fillStyle = "#f08a8a";
+      ctx.font = "bold 34px Georgia, serif";
+      ctx.fillText("GAME OVER", width / 2, height / 2 - 36);
+
+      ctx.fillStyle = "#f3d794";
+      ctx.font = "18px Georgia, serif";
+      ctx.fillText(
+        `Final Score: ${scoring.score}  |  Level: ${scoring.level}  |  Accuracy: ${scoring.accuracyPercent}%`,
+        width / 2,
+        height / 2 + 4
+      );
+
+      ctx.fillStyle = "#a8987a";
+      ctx.font = "14px Georgia, serif";
+      ctx.fillText("Press R to Restart", width / 2, height / 2 + 42);
+      ctx.restore();
     }
   },
 });
 
 window.addEventListener("keydown", (e) => {
-  if (e.code !== "Space") return;
+  if (e.key === "r" || e.key === "R") {
+    if (engine.state.status === GAME_STATES.GAME_OVER) {
+      scoring.reset();
+      partsManager.parts = [];
+      partsManager.spawnPart(caliper.minOpening, caliper.maxOpening, 1);
+      hazardSystem.coils = [];
+      engine.setState(GAME_STATES.PLAYING);
+    }
+    return;
+  }
+
+  if (e.code !== "Space" || engine.state.status === GAME_STATES.GAME_OVER) return;
   e.preventDefault();
 
   const activePart = partsManager.getActivePart();

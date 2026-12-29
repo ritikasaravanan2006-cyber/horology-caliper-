@@ -1,6 +1,7 @@
 export class ScoringSystem {
-  constructor(partsPerLevel = 5) {
+  constructor(partsPerLevel = 5, maxLives = 3) {
     this.partsPerLevel = partsPerLevel;
+    this.maxLives = maxLives;
     this.reset();
   }
 
@@ -11,6 +12,7 @@ export class ScoringSystem {
     this.streak = 0;
     this.bestStreak = 0;
     this.level = 1;
+    this.lives = this.maxLives;
     this.feedback = {
       text: "",
       subtext: "",
@@ -30,6 +32,10 @@ export class ScoringSystem {
 
   get levelProgress() {
     return this.sortedCount % this.partsPerLevel;
+  }
+
+  get isGameOver() {
+    return this.lives <= 0;
   }
 
   recordCorrect(absErrorMm) {
@@ -73,13 +79,16 @@ export class ScoringSystem {
   recordHazardHit(penalty = 50) {
     this.score = Math.max(0, this.score - penalty);
     this.streak = 0;
+    this.lives = Math.max(0, this.lives - 1);
 
     this.feedback = {
-      text: `MAINSPRING HIT! -${penalty}`,
-      subtext: "Avoid slipping coils!",
+      text: this.lives <= 0 ? "ALL LIVES LOST!" : `MAINSPRING HIT! -${penalty}`,
+      subtext: this.lives <= 0 ? "Game Over" : `${this.lives} ${this.lives === 1 ? "life" : "lives"} remaining`,
       color: "#f08a8a",
       timer: 1.5,
     };
+
+    return this.isGameOver;
   }
 
   update(dt) {
@@ -100,6 +109,19 @@ export class ScoringSystem {
     ctx.fillStyle = "#a8987a";
     ctx.font = "12px Georgia, serif";
     ctx.fillText(`LVL ${this.level}  |  STREAK: ${this.streak}`, 22, 54);
+
+    // Lives indicator
+    for (let i = 0; i < this.maxLives; i++) {
+      const lx = 28 + i * 20;
+      const ly = 72;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 6, 0, Math.PI * 2);
+      ctx.fillStyle = i < this.lives ? "#e06c75" : "rgba(90, 75, 65, 0.4)";
+      ctx.fill();
+      ctx.strokeStyle = i < this.lives ? "#f5da9c" : "#593d16";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
 
     // Right: Sorting Progress Bar & Accuracy
     const barW = 140;
