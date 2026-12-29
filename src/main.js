@@ -1,7 +1,8 @@
 import { GameEngine, GAME_STATES } from "./engine.js";
 import { drawPocketwatchEnvironment } from "./environment.js";
 import { VernierCaliper } from "./caliper.js";
-import { computeMeasurement, drawMeasurementHUD } from "./measurement.js";
+import { computeMeasurement } from "./measurement.js";
+import { drawGameHUD } from "./hud.js";
 import { PartsManager } from "./parts.js";
 import { ScoringSystem } from "./scoring.js";
 import { LEVEL_ONE_CONFIG, drawLevelOneOverlay } from "./level1.js";
@@ -56,10 +57,7 @@ const engine = new GameEngine(canvas, {
     hazardSystem.draw(ctx);
     caliper.draw(ctx);
 
-    if (state.measurement) {
-      drawMeasurementHUD(ctx, width, state.measurement);
-    }
-    scoring.drawHUD(ctx, width);
+    drawGameHUD(ctx, width, scoring, state.measurement);
     if (scoring.level >= 2) {
       drawLevelTwoOverlay(ctx, width, height, caliper);
     } else {
