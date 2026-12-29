@@ -12,10 +12,13 @@ export class PartsManager {
     this.nextId = 1;
   }
 
-  spawnPart(minWidthPx = 36, maxWidthPx = 200) {
-    const widthPx = generateTargetWidth(minWidthPx, maxWidthPx);
+  spawnPart(minWidthPx = 36, maxWidthPx = 200, level = 1) {
+    const isLevelTwo = level >= 2;
+    const widthPx = generateTargetWidth(isLevelTwo ? 24 : minWidthPx, maxWidthPx);
     const type = PART_TYPES[Math.floor(Math.random() * PART_TYPES.length)];
-    const laneY = this.canvasHeight / 2 + 12 + (Math.random() * 110 - 55);
+    const laneSpread = isLevelTwo ? 150 : 110;
+    const laneY = this.canvasHeight / 2 + 12 + (Math.random() * laneSpread - laneSpread / 2);
+    const baseSpeed = isLevelTwo ? 88 : 58;
 
     this.parts.push({
       id: this.nextId++,
@@ -25,10 +28,11 @@ export class PartsManager {
       x: -widthPx / 2 - 20,
       y: laneY,
       baseY: laneY,
-      speed: 58 + Math.random() * 24,
+      speed: baseSpeed + Math.random() * (isLevelTwo ? 38 : 24),
       rotation: Math.random() * Math.PI * 2,
-      rotSpeed: (Math.random() > 0.5 ? 1 : -1) * (0.4 + Math.random() * 0.6),
+      rotSpeed: (Math.random() > 0.5 ? 1 : -1) * (0.4 + Math.random() * (isLevelTwo ? 1.2 : 0.6)),
       bobPhase: Math.random() * Math.PI * 2,
+      bobAmp: isLevelTwo ? 11 : 5,
       status: "active", // "active" | "sorted" | "rejected"
       alpha: 1,
     });
@@ -38,17 +42,20 @@ export class PartsManager {
     return this.parts.find((p) => p.status === "active") ?? null;
   }
 
-  update(dt, elapsed) {
+  update(dt, elapsed, level = 1) {
+    const maxActive = level >= 2 ? 3 : 2;
+    const interval = level >= 2 ? 2.1 : this.spawnInterval;
+
     this.spawnTimer -= dt;
-    if (this.spawnTimer <= 0 && this.parts.filter((p) => p.status === "active").length < 2) {
-      this.spawnPart();
-      this.spawnTimer = this.spawnInterval;
+    if (this.spawnTimer <= 0 && this.parts.filter((p) => p.status === "active").length < maxActive) {
+      this.spawnPart(36, 200, level);
+      this.spawnTimer = interval;
     }
 
     for (const part of this.parts) {
       part.x += part.speed * dt;
       part.rotation += part.rotSpeed * dt;
-      part.y = part.baseY + Math.sin(elapsed * 2.2 + part.bobPhase) * 5;
+      part.y = part.baseY + Math.sin(elapsed * 2.2 + part.bobPhase) * (part.bobAmp ?? 5);
 
       if (part.status !== "active") {
         part.alpha = Math.max(0, part.alpha - dt * 2.4);

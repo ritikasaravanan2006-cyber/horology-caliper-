@@ -19,7 +19,7 @@ const scoring = new ScoringSystem(5);
 const engine = new GameEngine(canvas, {
   update(dt, state) {
     caliper.update(dt);
-    partsManager.update(dt, state.elapsed);
+    partsManager.update(dt, state.elapsed, scoring.level);
     scoring.update(dt);
     state.score = scoring.score;
     state.level = scoring.level;
