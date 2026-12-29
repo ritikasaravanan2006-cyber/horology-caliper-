@@ -42,3 +42,46 @@ export function drawVictoryScreen(ctx, canvasWidth, canvasHeight, scoring) {
 
   ctx.restore();
 }
+
+export function drawGameOverScreen(ctx, canvasWidth, canvasHeight, scoring) {
+  const cx = canvasWidth / 2;
+  const cy = canvasHeight / 2;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(6, 7, 12, 0.82)";
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+  const cardW = 460;
+  const cardH = 250;
+  const cardX = cx - cardW / 2;
+  const cardY = cy - cardH / 2;
+
+  ctx.fillStyle = "rgba(20, 14, 18, 0.95)";
+  ctx.fillRect(cardX, cardY, cardW, cardH);
+  ctx.strokeStyle = "#f08a8a";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(cardX, cardY, cardW, cardH);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#f08a8a";
+  ctx.font = "bold 32px Georgia, serif";
+  ctx.fillText("GAME OVER", cx, cardY + 56);
+
+  ctx.fillStyle = "#f3d794";
+  ctx.font = "16px Georgia, serif";
+  ctx.fillText(`Final Score: ${scoring.score}`, cx, cardY + 106);
+
+  ctx.fillStyle = "#e8dcc4";
+  ctx.font = "14px Georgia, serif";
+  ctx.fillText(
+    `Level Reached: ${scoring.level}   |   Accuracy: ${scoring.accuracyPercent}%`,
+    cx,
+    cardY + 138
+  );
+
+  ctx.fillStyle = "#c9a86a";
+  ctx.font = "bold 14px Georgia, serif";
+  ctx.fillText("Press R to Restart", cx, cardY + 196);
+
+  ctx.restore();
+}

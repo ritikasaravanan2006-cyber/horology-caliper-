@@ -4,7 +4,7 @@ import { VernierCaliper } from "./caliper.js";
 import { computeMeasurement } from "./measurement.js";
 import { drawGameHUD } from "./hud.js";
 import { StartMenu } from "./menu.js";
-import { drawVictoryScreen } from "./screens.js";
+import { drawVictoryScreen, drawGameOverScreen } from "./screens.js";
 import { PartsManager } from "./parts.js";
 import { ScoringSystem } from "./scoring.js";
 import { LEVEL_ONE_CONFIG, drawLevelOneOverlay } from "./level1.js";
@@ -86,34 +86,17 @@ const engine = new GameEngine(canvas, {
     } else if (state.status === GAME_STATES.VICTORY) {
       drawVictoryScreen(ctx, width, height, scoring);
     } else if (state.status === GAME_STATES.GAME_OVER) {
-      ctx.save();
-      ctx.fillStyle = "rgba(6, 7, 12, 0.78)";
-      ctx.fillRect(0, 0, width, height);
-      ctx.textAlign = "center";
-
-      ctx.fillStyle = "#f08a8a";
-      ctx.font = "bold 34px Georgia, serif";
-      ctx.fillText("GAME OVER", width / 2, height / 2 - 36);
-
-      ctx.fillStyle = "#f3d794";
-      ctx.font = "18px Georgia, serif";
-      ctx.fillText(
-        `Final Score: ${scoring.score}  |  Level: ${scoring.level}  |  Accuracy: ${scoring.accuracyPercent}%`,
-        width / 2,
-        height / 2 + 4
-      );
-
-      ctx.fillStyle = "#a8987a";
-      ctx.font = "14px Georgia, serif";
-      ctx.fillText("Press R to Restart", width / 2, height / 2 + 42);
-      ctx.restore();
+      drawGameOverScreen(ctx, width, height, scoring);
     }
   },
 });
 
 window.addEventListener("keydown", (e) => {
   if (e.key === "r" || e.key === "R") {
-    if (engine.state.status === GAME_STATES.GAME_OVER) {
+    if (
+      engine.state.status === GAME_STATES.GAME_OVER ||
+      engine.state.status === GAME_STATES.VICTORY
+    ) {
       scoring.reset();
       partsManager.parts = [];
       partsManager.spawnPart(caliper.minOpening, caliper.maxOpening, 1);
