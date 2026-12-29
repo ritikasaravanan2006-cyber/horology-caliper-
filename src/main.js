@@ -3,6 +3,7 @@ import { drawPocketwatchEnvironment } from "./environment.js";
 import { VernierCaliper } from "./caliper.js";
 import { computeMeasurement } from "./measurement.js";
 import { drawGameHUD } from "./hud.js";
+import { StartMenu } from "./menu.js";
 import { PartsManager } from "./parts.js";
 import { ScoringSystem } from "./scoring.js";
 import { LEVEL_ONE_CONFIG, drawLevelOneOverlay } from "./level1.js";
@@ -22,9 +23,11 @@ const mirrorSystem = new MirrorSystem(canvas.width, canvas.height);
 mirrorSystem.attachInput(canvas);
 const hazardSystem = new MainspringHazardSystem(canvas.width, canvas.height);
 
+let startMenu = null;
+
 const engine = new GameEngine(canvas, {
   update(dt, state) {
-    if (state.status === GAME_STATES.GAME_OVER) return;
+    if (state.status !== GAME_STATES.PLAYING) return;
 
     caliper.update(dt);
     partsManager.update(dt, state.elapsed, scoring.level);
@@ -52,6 +55,12 @@ const engine = new GameEngine(canvas, {
   render(ctx, state) {
     const { width, height } = canvas;
     drawPocketwatchEnvironment(ctx, width, height, state.elapsed);
+
+    if (state.status === GAME_STATES.TITLE) {
+      startMenu.draw(ctx);
+      return;
+    }
+
     mirrorSystem.draw(ctx);
     partsManager.draw(ctx);
     hazardSystem.draw(ctx);
@@ -111,7 +120,7 @@ window.addEventListener("keydown", (e) => {
     return;
   }
 
-  if (e.code !== "Space" || engine.state.status === GAME_STATES.GAME_OVER) return;
+  if (e.code !== "Space" || engine.state.status !== GAME_STATES.PLAYING) return;
   e.preventDefault();
 
   const activePart = partsManager.getActivePart();
@@ -131,5 +140,10 @@ window.addEventListener("keydown", (e) => {
     scoring.recordIncorrect(result.absErrorMm);
   }
 });
+
+startMenu = new StartMenu(canvas.width, canvas.height, () => {
+  engine.setState(GAME_STATES.PLAYING);
+});
+startMenu.attachInput(canvas, () => engine.state.status === GAME_STATES.TITLE);
 
 engine.start();
