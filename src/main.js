@@ -4,6 +4,7 @@ import { VernierCaliper } from "./caliper.js";
 import { computeMeasurement, drawMeasurementHUD } from "./measurement.js";
 import { PartsManager } from "./parts.js";
 import { ScoringSystem } from "./scoring.js";
+import { LEVEL_ONE_CONFIG, drawLevelOneOverlay } from "./level1.js";
 
 const canvas = document.getElementById("gameCanvas");
 const caliper = new VernierCaliper(canvas.width / 2, canvas.height / 2 + 12);
@@ -24,7 +25,11 @@ const engine = new GameEngine(canvas, {
 
     const activePart = partsManager.getActivePart();
     const targetPx = activePart ? activePart.widthPx : caliper.opening;
-    state.measurement = computeMeasurement(caliper.opening, targetPx);
+    state.measurement = computeMeasurement(
+      caliper.opening,
+      targetPx,
+      LEVEL_ONE_CONFIG.toleranceMm
+    );
   },
   render(ctx, state) {
     const { width, height } = canvas;
@@ -36,6 +41,7 @@ const engine = new GameEngine(canvas, {
       drawMeasurementHUD(ctx, width, state.measurement);
     }
     scoring.drawHUD(ctx, width);
+    drawLevelOneOverlay(ctx, width, height);
 
     if (state.status === GAME_STATES.PAUSED) {
       ctx.save();
@@ -57,7 +63,11 @@ window.addEventListener("keydown", (e) => {
   const activePart = partsManager.getActivePart();
   if (!activePart) return;
 
-  const result = computeMeasurement(caliper.opening, activePart.widthPx);
+  const result = computeMeasurement(
+    caliper.opening,
+    activePart.widthPx,
+    LEVEL_ONE_CONFIG.toleranceMm
+  );
   if (result.isWithinTolerance) {
     activePart.status = "sorted";
     scoring.recordCorrect(result.absErrorMm);
